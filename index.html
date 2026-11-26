@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Одуванчик — демонстрационный финансовый дашборд</title>
+  <style>
+    :root {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #17283e;
+      background: #f2f5f8;
+      font-size: 15px;
+      --navy: #172b46;
+      --blue: #295db2;
+      --teal: #067d73;
+      --muted: #50637a;
+      --line: #dbe3ec;
+      --soft: #edf3fb;
+      --down: #a12d37;
+      --surface: #fff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #4584df; outline-offset: 3px; }
+    .wrap { width: min(100% - 64px, 1320px); margin-inline: auto; }
+    .masthead { background: var(--navy); color: white; border-bottom: 3px solid #eac481; }
+    .masthead .wrap { min-height: 106px; display: flex; align-items: center; justify-content: space-between; gap: 22px; padding-block: 18px; }
+    .brand { display: flex; gap: 15px; align-items: center; }
+    .mark { display: grid; flex: 0 0 44px; place-items: center; height: 44px; border: 1px solid #f0ce90; border-radius: 10px; color: #f0ce90; font-size: 24px; font-weight: 650; }
+    .brand-name { color: #dee8f4; font-size: .87rem; font-weight: 600; letter-spacing: .045em; margin: 0 0 2px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.38rem, 2.5vw, 1.98rem); line-height: 1.14; letter-spacing: -.025em; font-weight: 700; }
+    .header-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    .button { min-height: 44px; border: 1px solid transparent; border-radius: 7px; padding: 7px 14px; font-size: .9rem; font-weight: 650; }
+    .upload { background: #f1d39a; color: #182b42; }
+    .upload:hover { background: #f8e2b5; }
+    .reset { background: transparent; border-color: #708199; color: #f0f5ff; }
+    .reset:hover { background: #253d5b; }
+    main.wrap { padding-block: 24px 30px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    .notice { padding: 10px 14px; margin-bottom: 14px; border-radius: 7px; background: #e7f5ef; color: #165b49; overflow-wrap: anywhere; }
+    .notice.error { background: #fcecee; color: #842631; }
+    .filters { display: grid; grid-template-columns: minmax(170px, .78fr) minmax(290px, 1.5fr) minmax(230px, 1.12fr); gap: 16px; padding: 16px 19px; align-items: start; }
+    .field, .month-fields { min-width: 0; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: .82rem; font-weight: 650; }
+    select { width: 100%; min-width: 0; min-height: 44px; color: #17283e; background: #f9fbfd; border: 1px solid #c9d5e2; border-radius: 7px; padding: 7px 27px 7px 10px; text-overflow: ellipsis; }
+    .month-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .month-fields.single { grid-template-columns: minmax(0, 1fr); }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 6px 18px; margin: 23px 0 11px; }
+    h2 { font-size: 1.3rem; letter-spacing: -.015em; }
+    h3 { font-size: 1.03rem; letter-spacing: -.01em; }
+    .section-heading p, .chart-sub, .table-sub, .method, .note { color: var(--muted); font-size: .84rem; line-height: 1.45; }
+    .period { font-weight: 600; color: #3e5674; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .metric { min-width: 0; margin: 0; padding: 14px 17px; }
+    .metric dt { color: #455d78; font-size: .87rem; font-weight: 650; margin-bottom: 7px; }
+    .metric dd { margin: 0; }
+    .metric-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; }
+    .metric-value { font-size: clamp(1.35rem, 2.65vw, 1.86rem); line-height: 1.14; font-weight: 720; letter-spacing: -.04em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .metric-percent { font-size: 1rem; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--teal); }
+    .delta-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; margin-top: 7px; font-size: .82rem; }
+    .delta { font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .up { color: #08644f; }
+    .down, .overdue { color: var(--down); }
+    .neutral { color: var(--muted); }
+    .scope { font-size: .77rem; color: var(--muted); }
+    .charts { display: grid; grid-template-columns: minmax(0, 1.66fr) minmax(0, 1fr); gap: 12px; }
+    .chart-card { padding: 15px 17px 12px; min-width: 0; }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-sub { margin-top: 3px; overflow-wrap: anywhere; }
+    .legend { display: flex; flex-wrap: wrap; column-gap: 13px; row-gap: 5px; padding: 0; margin: 9px 0 2px; list-style: none; color: var(--muted); font-size: .77rem; }
+    .legend li { display: flex; align-items: center; gap: 6px; }
+    .key { display: inline-block; width: 12px; height: 4px; border-radius: 2px; background: var(--blue); }
+    .key.margin { background: var(--teal); }
+    .key.period { height: 9px; background: #e4edf9; border: 1px solid #92acd0; }
+    .plot { position: relative; width: 100%; margin-top: 4px; }
+    canvas { display: block; width: 100%; height: 196px; }
+    .full canvas { height: 165px; }
+    .chart-targets { position: absolute; display: grid; top: 8px; bottom: 29px; left: 36px; right: 15px; }
+    .chart-targets button { min-width: 0; border: 0; background: transparent; padding: 0; border-radius: 4px; }
+    .chart-targets button:focus-visible { outline-offset: -3px; }
+    .chart-picker { display: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 7px; }
+    .plot.tight .chart-targets { display: none; }
+    .plot.tight + .chart-picker { display: grid; }
+    .plot-detail { min-height: 1.5em; margin-top: 4px; color: #3d5571; font-size: .84rem; line-height: 1.45; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .breakdown { display: grid; gap: 15px; list-style: none; padding: 0; margin: 19px 0 7px; }
+    .breakdown-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; font-size: .84rem; overflow-wrap: anywhere; }
+    .breakdown strong { color: #203b5f; font-size: .84rem; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 7px; border-radius: 4px; background: #edf2f7; position: relative; margin-top: 6px; }
+    .bar-track span { height: 100%; position: absolute; border-radius: inherit; background: var(--blue); }
+    .bar-track i { position: absolute; top: -2px; bottom: -2px; border-left: 1px solid #6584aa; }
+    .breakdown .inactive .bar-track span { background: #9eb0c7; }
+    .table-card { margin-top: 19px; overflow: hidden; }
+    .table-heading { padding: 15px 17px 12px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 15px; }
+    .table-sub { margin-top: 3px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .87rem; }
+    th, td { padding: 10px 13px; border-top: 1px solid #e4eaf1; }
+    th:first-child, td:first-child { padding-left: 17px; }
+    th:last-child, td:last-child { padding-right: 17px; }
+    th { color: #49617c; background: #f3f6fa; font-weight: 650; }
+    .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr.late { background: #fff6f6; }
+    tbody tr.late td:first-child { box-shadow: inset 3px 0 #c85b62; }
+    .late td:nth-last-child(-n+2), .debt { font-weight: 650; }
+    .late td:last-child { color: var(--down); }
+    .sort { padding: 0; color: inherit; font-weight: inherit; background: none; border: 0; min-height: 25px; }
+    .empty { padding: 13px 17px; margin: 0; border-top: 1px solid var(--line); color: var(--muted); }
+    .method { margin-top: 15px; }
+    .method summary { width: fit-content; cursor: pointer; font-weight: 650; }
+    .method p { margin-top: 7px; max-width: 87ch; }
+    .mobile-sort { display: none; }
+    @media (max-width: 680px), (pointer: coarse) {
+      .chart-targets { display: none; }
+      .chart-picker { display: grid; }
+    }
+    @media (max-width: 880px) {
+      .wrap { width: calc(100% - 36px); }
+      .filters { grid-template-columns: minmax(130px, .72fr) minmax(240px, 1.3fr) minmax(170px, 1fr); gap: 11px; padding-inline: 14px; }
+      .charts { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .masthead .wrap { min-height: 0; flex-direction: column; align-items: start; gap: 13px; }
+      .header-actions { display: grid; width: 100%; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+      .button { min-width: 0; min-height: 46px; padding-inline: 9px; }
+      select { font-size: 16px; }
+      main.wrap { padding-top: 16px; }
+      .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .filters > .field:last-child { grid-column: 1 / -1; }
+      .filters:has(.month-fields:not(.single)) > .field:first-child { grid-column: 1 / -1; }
+      .month-fields:not(.single) { grid-column: 1 / -1; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .metric { padding: 11px; }
+      .charts { grid-template-columns: minmax(0, 1fr); }
+      .chart-card { padding: 13px 12px 10px; }
+      .table-heading { align-items: center; padding: 13px 12px 10px; gap: 8px 12px; }
+      .table-heading > div { flex-basis: 100%; }
+      table { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #sort { display: none; }
+      .mobile-sort { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding-inline: 10px; border: 1px solid #c9d5e2; border-radius: 7px; background: #f9fbfd; color: #365371; }
+      tbody { display: grid; gap: 8px; padding: 0 11px 11px; }
+      tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; }
+      tbody tr.late { border-color: #ecc7c9; box-shadow: inset 3px 0 #c85b62; }
+      tbody td, tbody td:first-child, tbody td:last-child { display: grid; gap: 2px; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+      tbody td:first-child, tbody tr.late td:first-child { grid-column: 1 / -1; font-size: .96rem; font-weight: 650; box-shadow: none; }
+      tbody td:nth-child(2) { grid-column: 1 / -1; color: var(--muted); margin-top: -5px; }
+      tbody td.numeric::before { content: attr(data-label); color: var(--muted); font-size: .8rem; font-weight: 500; }
+      .method summary { min-height: 44px; padding-block: 12px; }
+    }
+    @media (max-width: 540px) {
+      .wrap { width: calc(100% - 24px); }
+      .brand { gap: 10px; }
+      .metric-value { font-size: clamp(1.08rem, 5.15vw, 1.54rem); }
+      .metric dt { font-size: .81rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">О</span>
+        <div><p class="brand-name">Одуванчик · Демонстрационные данные</p><h1>Финансовый дашборд</h1></div>
+      </div>
+      <div class="header-actions">
+        <button class="button upload" type="button" id="upload" aria-describedby="import-help">Загрузить свои CSV</button>
+        <button class="button reset" type="button" id="reset">Вернуть пример</button>
+        <input type="file" id="files" accept=".csv,text/csv" multiple hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section class="panel filters" aria-label="Фильтры отчёта">
+      <div class="field"><label for="mode">Период</label><select id="mode"><option value="single">Один месяц</option><option value="range">Диапазон месяцев</option></select></div>
+      <div class="month-fields single" id="month-fields">
+        <div class="field"><label for="from" id="from-label">Месяц</label><select id="from"></select></div>
+        <div class="field" id="to-field" hidden><label for="to">По</label><select id="to"></select></div>
+      </div>
+      <div class="field"><label for="direction">Направление</label><select id="direction"></select></div>
+    </section>
+
+    <section aria-labelledby="metrics-heading">
+      <div class="section-heading">
+        <h2 id="metrics-heading">Ключевые показатели</h2>
+        <p><span class="period" id="period-label"></span><span id="comparison-label"></span></p>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </section>
+
+    <section aria-labelledby="charts-heading">
+      <div class="section-heading"><h2 id="charts-heading">Динамика и структура</h2></div>
+      <div class="charts">
+        <article class="panel chart-card">
+          <h3 id="income-heading">Выручка и валовая маржа</h3>
+          <p class="chart-sub" id="income-scope"></p>
+          <ul class="legend" aria-label="Условные обозначения">
+            <li><span class="key" aria-hidden="true"></span>Выручка</li>
+            <li><span class="key margin" aria-hidden="true"></span>Валовая маржа</li>
+            <li><span class="key period" aria-hidden="true"></span>Выбранный период</li>
+          </ul>
+          <div class="plot" id="income-plot" role="group" aria-labelledby="income-heading"><canvas aria-hidden="true"></canvas><div class="chart-targets"></div></div>
+          <div class="field chart-picker" id="income-picker"><label for="income-month">Месяц на графике</label><select id="income-month" aria-describedby="income-detail"></select></div>
+          <p class="plot-detail" id="income-detail" aria-live="polite"></p>
+        </article>
+        <article class="panel chart-card">
+          <h3>Выручка по направлениям</h3>
+          <p class="chart-sub" id="distribution-period"></p>
+          <ul class="breakdown" id="breakdown"></ul>
+        </article>
+        <article class="panel chart-card full">
+          <h3 id="cash-heading">Остатки на счетах по месяцам</h3>
+          <p class="chart-sub">По всей компании на конец каждого месяца</p>
+          <ul class="legend" aria-label="Условные обозначения"><li><span class="key period" aria-hidden="true"></span>Выбранный период</li></ul>
+          <div class="plot" id="cash-plot" role="group" aria-labelledby="cash-heading"><canvas aria-hidden="true"></canvas><div class="chart-targets"></div></div>
+          <div class="field chart-picker" id="cash-picker"><label for="cash-month">Месяц на графике</label><select id="cash-month" aria-describedby="cash-detail"></select></div>
+          <p class="plot-detail" id="cash-detail" aria-live="polite"></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel table-card" aria-labelledby="debts-heading">
+      <div class="table-heading">
+        <div><h2 id="debts-heading">Дебиторская задолженность</h2><p class="table-sub" id="debts-date"></p></div>
+        <p id="debts-count" class="note"></p>
+        <button class="sort mobile-sort" id="mobile-sort" type="button"></button>
+      </div>
+      <table id="debts-table" role="table" aria-labelledby="debts-heading">
+        <thead><tr><th scope="col">Клиент</th><th scope="col">Счёт</th><th scope="col" class="numeric">Сумма</th><th scope="col" class="numeric">Оплачено</th><th scope="col" class="numeric" id="debt-column" aria-label="Долг"><button class="sort" id="sort" type="button">Долг</button></th><th scope="col" class="numeric">Дней просрочки</th></tr></thead>
+        <tbody id="debts-body" role="rowgroup"></tbody>
+      </table>
+      <p id="debts-empty" class="empty" hidden>На эту дату открытых счетов нет.</p>
+    </section>
+    <details class="method">
+      <summary>Как считаются показатели и загружаются данные</summary>
+      <p>Валовая маржа — выручка минус себестоимость. Операционная прибыль — валовая маржа минус постоянные расходы. Для направления расходы каждого месяца распределяются пропорционально его доле в выручке компании за этот месяц.</p>
+      <p>Выручка, маржа и прибыль сравниваются с предыдущим периодом той же длины. Долг и деньги сравниваются с остатками на конец предыдущего месяца. Для долга учитываются счета и оплаты к дате среза. Просрочка начинается на следующий день после срока оплаты.</p>
+      <p id="import-help">Выберите от одного до четырёх CSV с исходными заголовками колонок. Выбранные файлы заменят соответствующие наборы данных. Загрузки сохраняются в этом браузере. Кнопка «Вернуть пример» восстанавливает данные из файла дашборда.</p>
+    </details>
+  </main>
+
+  <script type="application/json" id="example-data">{"sales":"Месяц;Направление;Выручка, руб.;Себестоимость, руб.\r\n2025-01;Абонентские услуги;1080000;410000\r\n2025-01;Проектные услуги;690000;335000\r\n2025-01;Обучение;287000;83000\r\n2025-02;Абонентские услуги;1170000;460000\r\n2025-02;Проектные услуги;615000;307000\r\n2025-02;Обучение;315000;95000\r\n2025-03;Абонентские услуги;1225000;497000\r\n2025-03;Проектные услуги;725000;334000\r\n2025-03;Обучение;298000;94000\r\n2025-04;Абонентские услуги;1165000;488000\r\n2025-04;Проектные услуги;803000;380000\r\n2025-04;Обучение;284000;93000\r\n2025-05;Абонентские услуги;1325000;504000\r\n2025-05;Проектные услуги;780000;379000\r\n2025-05;Обучение;339000;98000\r\n2025-06;Абонентские услуги;1288000;506000\r\n2025-06;Проектные услуги;841000;420000\r\n2025-06;Обучение;365000;111000\r\n2025-07;Абонентские услуги;1418000;576000\r\n2025-07;Проектные услуги;774000;356000\r\n2025-07;Обучение;401000;127000\r\n2025-08;Абонентские услуги;1370000;574000\r\n2025-08;Проектные услуги;890000;421000\r\n2025-08;Обучение;379000;125000\r\n2025-09;Абонентские услуги;1456000;553000\r\n2025-09;Проектные услуги;962000;468000\r\n2025-09;Обучение;390000;113000\r\n2025-10;Абонентские услуги;1520000;597000\r\n2025-10;Проектные услуги;927000;463000\r\n2025-10;Обучение;448000;136000\r\n","expenses":"Месяц;Аренда, руб.;ФОТ управленцев, руб.;Маркетинг, руб.;Прочее, руб.\r\n2025-01;115000;430000;79000;38000\r\n2025-02;115000;430000;83000;42000\r\n2025-03;115000;430000;96000;36000\r\n2025-04;115000;450000;91000;49000\r\n2025-05;115000;450000;104000;45000\r\n2025-06;115000;450000;117000;38000\r\n2025-07;119000;470000;95000;47000\r\n2025-08;119000;470000;108000;41000\r\n2025-09;119000;470000;135000;51000\r\n2025-10;119000;470000;126000;46000\r\n","debts":"Счёт;Клиент;Дата счёта;Срок оплаты;Сумма, руб.;Оплачено, руб.;Дата оплаты\r\nДЕМО-001;Демо-клиент 01;2025-05-19;2025-06-02;63000;0;\r\nДЕМО-002;Демо-клиент 02;2025-06-03;2025-06-20;91000;91000;2025-06-13\r\nДЕМО-003;Демо-клиент 03;2025-06-16;2025-07-08;174000;46000;2025-07-11\r\nДЕМО-004;Демо-клиент 04;2025-06-23;2025-07-09;77000;0;\r\nДЕМО-005;Демо-клиент 05;2025-07-01;2025-07-21;218000;218000;2025-07-21\r\nДЕМО-006;Демо-клиент 06;2025-07-14;2025-08-04;135000;58000;2025-08-01\r\nДЕМО-007;Демо-клиент 01;2025-07-24;2025-08-15;146000;0;\r\nДЕМО-008;Демо-клиент 07;2025-08-08;2025-08-28;262000;262000;2025-09-02\r\nДЕМО-009;Демо-клиент 08;2025-08-15;2025-09-01;183000;0;\r\nДЕМО-010;Демо-клиент 02;2025-08-28;2025-09-15;121000;53000;2025-09-19\r\nДЕМО-011;Демо-клиент 09;2025-09-09;2025-09-30;97000;97000;2025-09-26\r\nДЕМО-012;Демо-клиент 10;2025-09-11;2025-10-02;167000;0;\r\nДЕМО-013;Демо-клиент 03;2025-09-24;2025-10-13;218000;111000;2025-10-09\r\nДЕМО-014;Демо-клиент 06;2025-10-05;2025-10-26;172000;0;\r\nДЕМО-015;Демо-клиент 07;2025-10-10;2025-10-31;109000;0;\r\nДЕМО-016;Демо-клиент 08;2025-10-17;2025-11-06;191000;0;\r\nДЕМО-017;Демо-клиент 04;2025-10-20;2025-11-07;72000;72000;2025-10-29\r\nДЕМО-018;Демо-клиент 09;2025-10-24;2025-11-14;142000;39000;2025-10-30\r\n","cash":"Месяц (на конец);Счёт;Остаток, руб.\r\n2025-01;Банк А — расчётный;842000\r\n2025-01;Банк Б — резерв;530000\r\n2025-01;Банк Б — депозит;710000\r\n2025-02;Банк А — расчётный;1023000\r\n2025-02;Банк Б — резерв;537000\r\n2025-02;Банк Б — депозит;710000\r\n2025-03;Банк А — расчётный;969000\r\n2025-03;Банк Б — резерв;580000\r\n2025-03;Банк Б — депозит;710000\r\n2025-04;Банк А — расчётный;1042000\r\n2025-04;Банк Б — резерв;617000\r\n2025-04;Банк Б — депозит;875000\r\n2025-05;Банк А — расчётный;987000\r\n2025-05;Банк Б — резерв;682000\r\n2025-05;Банк Б — депозит;875000\r\n2025-06;Банк А — расчётный;1137000\r\n2025-06;Банк Б — резерв;736000\r\n2025-06;Банк Б — депозит;875000\r\n2025-07;Банк А — расчётный;1279000\r\n2025-07;Банк Б — резерв;749000\r\n2025-07;Банк Б — депозит;875000\r\n2025-08;Банк А — расчётный;1098000\r\n2025-08;Банк Б — резерв;867000\r\n2025-08;Банк Б — депозит;990000\r\n2025-09;Банк А — расчётный;1395000\r\n2025-09;Банк Б — резерв;876000\r\n2025-09;Банк Б — депозит;990000\r\n2025-10;Банк А — расчётный;1317000\r\n2025-10;Банк Б — резерв;943000\r\n2025-10;Банк Б — депозит;990000\r\n"}</script>
+  <script>
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+    const example = JSON.parse($('example-data').textContent);
+    const STORAGE = 'oduvanchik.finance.demo.csv.v1';
+    const DAY = 86_400_000;
+    const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    const SHORT_MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+    const decimal = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const dayLabel = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const rub = cents => cents === null ? '—' : `${number.format(cents / 100)} ₽`;
+    const signed = (value, format) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`;
+    const shape = {
+      sales: ['Месяц', 'Направление', 'Выручка, руб.', 'Себестоимость, руб.'],
+      expenses: ['Месяц', 'Аренда, руб.', 'ФОТ управленцев, руб.', 'Маркетинг, руб.', 'Прочее, руб.'],
+      debts: ['Счёт', 'Клиент', 'Дата счёта', 'Срок оплаты', 'Сумма, руб.', 'Оплачено, руб.', 'Дата оплаты'],
+      cash: ['Месяц (на конец)', 'Счёт', 'Остаток, руб.']
+    };
+    const names = { sales: 'выручка и себестоимость', expenses: 'постоянные расходы', debts: 'дебиторка', cash: 'остатки на счетах' };
+
+    function parseCSV(source, delimiter) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let quoted = false;
+      let closed = false;
+      source = source.replace(/^\uFEFF/, '');
+      function finishField() {
+        row.push(field.trim());
+        field = '';
+        closed = false;
+      }
+      function finishRow() {
+        finishField();
+        if (row.some(value => value !== '')) rows.push(row);
+        row = [];
+      }
+      for (let i = 0; i < source.length; i++) {
+        const c = source[i];
+        if (quoted) {
+          if (c === '"' && source[i + 1] === '"') { field += '"'; i++; }
+          else if (c === '"') { quoted = false; closed = true; }
+          else field += c;
+        } else if (c === delimiter) finishField();
+        else if (c === '\n' || c === '\r') {
+          finishRow();
+          if (c === '\r' && source[i + 1] === '\n') i++;
+        } else if (closed) {
+          if (!/\s/.test(c)) throw new Error('Лишние символы после закрывающей кавычки.');
+        } else if (c === '"') {
+          if (field.trim()) throw new Error('Кавычка внутри поля CSV.');
+          field = '';
+          quoted = true;
+        } else field += c;
+      }
+      if (quoted) throw new Error('В CSV есть незакрытая кавычка.');
+      finishRow();
+      return rows;
+    }
+
+    const normalHeader = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').replace(/\s+/g, ' ');
+    function identify(source) {
+      if (typeof source !== 'string') throw new Error('Ожидался текст CSV.');
+      let matched;
+      const header = source.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).find(line => line.trim()) || '';
+      for (const delimiter of [';', ',', '\t']) {
+        let columns;
+        try { columns = parseCSV(header, delimiter)[0]?.map(normalHeader); } catch { continue; }
+        if (!columns) continue;
+        const key = Object.keys(shape).find(type => shape[type].length === columns.length && shape[type].every(name => columns.includes(normalHeader(name))));
+        if (key) { matched = { key, delimiter, columns }; break; }
+      }
+      if (!matched) throw new Error('Заголовки колонок не совпадают ни с одним исходным CSV.');
+      const { key, delimiter, columns } = matched;
+      const indexes = shape[key].map(name => columns.indexOf(normalHeader(name)));
+      const rows = parseCSV(source, delimiter).slice(1).map((row, index) => {
+        if (row.length !== columns.length) throw new Error(`Запись ${index + 1}: неверное число полей.`);
+        return indexes.map(col => row[col]);
+      });
+      return { key, rows };
+    }
+
+    function money(value, emptyIsZero = false) {
+      const clean = value.replace(/[\s₽]/g, '').replace('−', '-').replace(',', '.');
+      if (!clean && emptyIsZero) return 0;
+      if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(clean)) throw new Error(`Некорректная сумма «${value}».`);
+      const cents = Math.round(Number(clean) * 100);
+      if (!Number.isSafeInteger(cents)) throw new Error(`Сумма «${value}» слишком велика.`);
+      return cents;
+    }
+    function monthIndex(value) {
+      const parts = /^(\d{4})-(0?[1-9]|1[0-2])$/.exec(value);
+      if (!parts || Number(parts[1]) < 1000) throw new Error(`Некорректный месяц «${value}». Ожидается ГГГГ-ММ.`);
+      return Number(parts[1]) * 12 + Number(parts[2]) - 1;
+    }
+    function dateValue(value, optional = false) {
+      if (!value && optional) return null;
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+      const local = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
+      const parts = iso ? iso.slice(1) : local ? local.slice(1).reverse() : [];
+      const [year, month, day] = parts.map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (!parts.length || year < 1000 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        throw new Error(`Некорректная дата «${value}».`);
+      }
+      return date.getTime();
+    }
+    const monthEnd = m => Date.UTC(Math.floor(m / 12), m % 12 + 1, 1) - DAY;
+    const monthText = m => `${MONTHS[m % 12]} ${Math.floor(m / 12)}`;
+    const periodText = (from, to) => from === to ? monthText(from) : `${monthText(from)} — ${monthText(to)}`;
+    const sum = (values, select = value => value) => values.reduce((total, value) => total + select(value), 0);
+
+    function buildData(sources) {
+      const sales = new Map();
+      const expenses = new Map();
+      const cash = new Map();
+      const invoices = [];
+      const invoiceIds = new Set();
+      const directions = new Set();
+      for (const key of Object.keys(shape)) {
+        let record = 0;
+        try {
+          const parsed = identify(sources[key]);
+          if (parsed.key !== key) throw new Error('Неверный набор колонок.');
+          for (const row of parsed.rows) {
+            record++;
+            if (key === 'debts') {
+              const [invoice, client, issuedText, dueText, amountText, paidText, paidAtText] = row;
+              if (!invoice || !client) throw new Error('Укажите счёт и клиента.');
+              const invoiceKey = JSON.stringify([client, invoice]);
+              if (invoiceIds.has(invoiceKey)) throw new Error(`Повтор счёта «${invoice}» у одного клиента.`);
+              const issued = dateValue(issuedText);
+              const due = dateValue(dueText, true);
+              const amount = money(amountText);
+              const paid = money(paidText, true);
+              const paidAt = dateValue(paidAtText, paid === 0);
+              if (amount < 0 || paid < 0) throw new Error('Сумма счёта и оплата должны быть неотрицательными.');
+              invoiceIds.add(invoiceKey);
+              invoices.push({ invoice, client, issued, due, amount, paid, paidAt });
+              continue;
+            }
+            const m = monthIndex(row[0]);
+            if (key === 'sales') {
+              const [, direction, revenueText, costText] = row;
+              if (!direction) throw new Error('Укажите направление.');
+              directions.add(direction);
+              if (!sales.has(m)) sales.set(m, new Map());
+              const groups = sales.get(m);
+              const previous = groups.get(direction) || { revenue: 0, cost: 0 };
+              groups.set(direction, { revenue: previous.revenue + money(revenueText), cost: previous.cost + money(costText) });
+            } else if (key === 'expenses') {
+              expenses.set(m, (expenses.get(m) ?? 0) + sum(row.slice(1), value => money(value, true)));
+            } else {
+              if (!row[1]) throw new Error('Укажите название счёта.');
+              cash.set(m, (cash.get(m) ?? 0) + money(row[2]));
+            }
+          }
+        } catch (error) {
+          const location = record ? `, запись ${record}` : '';
+          throw new Error(`Набор «${names[key]}»${location} — ${error.message}`);
+        }
+      }
+      const all = [...new Set([...sales.keys(), ...expenses.keys(), ...cash.keys()])].sort((a, b) => a - b);
+      if (!all.length) throw new Error('Добавьте хотя бы один месяц в финансовые CSV.');
+      const months = Array.from({ length: all.at(-1) - all[0] + 1 }, (_, i) => all[0] + i);
+      return { sales, expenses, cash, invoices, months, directions: [...directions].sort((a, b) => a.localeCompare(b, 'ru')) };
+    }
+
+    function salesMonth(m, direction) {
+      const group = data.sales.get(m);
+      if (!group) return null;
+      if (direction) {
+        const record = group.get(direction) || { revenue: 0, cost: 0 };
+        return { revenue: record.revenue, margin: record.revenue - record.cost };
+      }
+      const records = [...group.values()];
+      const revenue = sum(records, r => r.revenue);
+      return { revenue, margin: revenue - sum(records, r => r.cost) };
+    }
+    function flow(from, to, direction) {
+      const missing = { revenue: null, margin: null, rate: null, profit: null };
+      if (from < data.months[0]) return missing;
+      let revenue = 0;
+      let margin = 0;
+      let fixed = 0;
+      let profitAvailable = true;
+      for (let m = from; m <= to; m++) {
+        const current = salesMonth(m, direction);
+        if (!current) return missing;
+        revenue += current.revenue;
+        margin += current.margin;
+        if (!data.expenses.has(m)) { profitAvailable = false; continue; }
+        const expense = data.expenses.get(m);
+        if (!direction || expense === 0) fixed += expense;
+        else {
+          const allRevenue = salesMonth(m, '').revenue;
+          if (!allRevenue) profitAvailable = false;
+          else fixed += Math.round(expense * (current.revenue / allRevenue));
+        }
+      }
+      return { revenue, margin, rate: revenue ? margin / revenue * 100 : null, profit: profitAvailable ? margin - fixed : null };
+    }
+    function debtSnapshot(m) {
+      const asOf = monthEnd(m);
+      const rows = data.invoices.filter(row => row.issued <= asOf).map(row => {
+        const paid = row.paidAt !== null && row.paidAt <= asOf ? row.paid : 0;
+        const debt = row.amount - paid;
+        const late = row.due === null ? null : Math.max(0, (asOf - row.due) / DAY);
+        return { ...row, paid, debt, late };
+      }).filter(row => row.debt > 0);
+      return { rows, debt: sum(rows, row => row.debt), overdue: sum(rows, row => row.late > 0 ? row.debt : 0) };
+    }
+
+    function node(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+    function deltaLabel(value, previous, format, lowerIsBetter = false) {
+      if (value === null || previous === null) return node('span', 'delta neutral', '—');
+      const difference = value - previous;
+      const status = !difference ? 'neutral' : (difference < 0) === lowerIsBetter ? 'up' : 'down';
+      return node('span', `delta ${status}`, signed(difference, format));
+    }
+    function metric(label, value, previous, options = {}) {
+      const block = node('dl', 'panel metric');
+      block.append(node('dt', '', label));
+      const dd = node('dd');
+      const line = node('div', 'metric-line');
+      line.append(node('span', `metric-value${options.lower && value > 0 && options.overdue ? ' overdue' : ''}`, rub(value)));
+      if (options.margin) line.append(node('span', 'metric-percent', options.rate === null ? '—' : `${decimal.format(options.rate)} %`));
+      const deltas = node('div', 'delta-line');
+      const delta = deltaLabel(value, previous, rub, options.lower);
+      if (value === null) delta.title = 'Недостаточно данных за выбранный период';
+      else if (previous === null) delta.title = 'Нет данных для сравнения';
+      deltas.append(delta);
+      if (options.margin) {
+        const round = rate => rate === null ? null : Math.round(rate * 10) / 10;
+        deltas.append(deltaLabel(round(options.rate), round(options.previousRate), v => `${decimal.format(v)} п. п.`));
+      }
+      if (options.scope) deltas.append(node('span', 'scope', 'вся компания'));
+      dd.append(line, deltas);
+      block.append(dd);
+      return block;
+    }
+
+    function renderBreakdown(from, to, direction) {
+      const totals = data.directions.map(name => ({ name, value: flow(from, to, name).revenue }))
+        .filter(row => row.value !== null).sort((a, b) => b.value - a.value);
+      const min = Math.min(0, ...totals.map(row => row.value));
+      const max = Math.max(0, ...totals.map(row => row.value));
+      const spread = max - min || 1;
+      const items = totals.map(({ name, value }) => {
+        const item = node('li', direction && name !== direction ? 'inactive' : '');
+        const label = node('div', 'breakdown-label');
+        label.append(node('span', '', name), node('strong', '', rub(value)));
+        const track = node('div', 'bar-track');
+        track.setAttribute('aria-hidden', 'true');
+        const bar = node('span');
+        bar.style.left = `${(Math.min(0, value) - min) / spread * 100}%`;
+        bar.style.width = `${Math.abs(value) / spread * 100}%`;
+        track.append(bar);
+        if (min < 0 && max > 0) {
+          const zero = node('i');
+          zero.style.left = `${-min / spread * 100}%`;
+          track.append(zero);
+        }
+        item.append(label, track);
+        return item;
+      });
+      $('breakdown').replaceChildren(...(items.length ? items : [node('li', 'note', 'За выбранный период нет данных о выручке.')]));
+      $('distribution-period').textContent = periodText(from, to);
+    }
+
+    function tickSize(span) {
+      const rough = span / 4;
+      const unit = 10 ** Math.floor(Math.log10(rough || 1));
+      return ([1, 2, 2.5, 5, 10].find(n => n * unit >= rough) || 10) * unit;
+    }
+    function drawChart(chart) {
+      if (!chart.months.length) return;
+      const { canvas, months, series, from, to } = chart;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      const values = series.flatMap(item => item.values);
+      const low = Math.min(0, ...values);
+      const high = Math.max(0, ...values);
+      const step = tickSize(high - low || 100);
+      const min = Math.floor(low / step) * step;
+      const max = Math.ceil((high || (low === 0 ? 100 : 0)) / step) * step;
+      const mark = Math.max(Math.abs(min), Math.abs(max));
+      const unit = mark >= 100_000_000 ? [100_000_000, 'млн ₽'] : mark >= 100_000 ? [100_000, 'тыс. ₽'] : [100, '₽'];
+      const unitLabel = unit[1];
+      const gridTop = 22, gridBottom = height - 29, right = 15;
+      ctx.font = '11px Segoe UI, system-ui, sans-serif';
+      const tickLabels = [];
+      for (let tick = min; tick <= max + step * 0.01; tick += step) tickLabels.push(tick);
+      const left = Math.max(36, ...tickLabels.map(tick => Math.ceil(ctx.measureText(number.format(tick / unit[0])).width) + 9));
+      chart.targets.style.left = `${left}px`;
+      const plotWidth = width - left - right;
+      const slot = plotWidth / months.length;
+      chart.plot.classList.toggle('tight', slot < 44);
+      const x = i => left + (i + 0.5) * slot;
+      const y = value => gridBottom - (value - min) / (max - min) * (gridBottom - gridTop);
+      months.forEach((m, i) => {
+        if (m < from || m > to) return;
+        ctx.fillStyle = '#e8f0fb';
+        ctx.fillRect(left + i * slot, gridTop, slot + 0.25, gridBottom - gridTop);
+      });
+      ctx.fillStyle = '#50637a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(unitLabel, 0, 1);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      for (const tick of tickLabels) {
+        const yy = y(tick);
+        ctx.strokeStyle = Math.abs(tick) < step * 0.001 ? '#9eb3ca' : '#dbe4ef';
+        ctx.beginPath();
+        ctx.moveTo(left, yy);
+        ctx.lineTo(width - right, yy);
+        ctx.stroke();
+        ctx.fillStyle = '#50637a';
+        ctx.fillText(number.format(tick / unit[0]), left - 6, yy);
+      }
+      for (const item of series) {
+        ctx.strokeStyle = item.color;
+        ctx.fillStyle = item.color;
+        if (chart.bars) {
+          const barWidth = Math.min(36, slot * 0.62);
+          item.values.forEach((value, i) => {
+            ctx.fillStyle = months[i] >= from && months[i] <= to ? '#295db2' : '#718eb8';
+            const top = Math.min(y(0), y(value));
+            ctx.fillRect(x(i) - barWidth / 2, top, barWidth, Math.max(1, Math.abs(y(0) - y(value))));
+          });
+        } else {
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          item.values.forEach((value, i) => i ? ctx.lineTo(x(i), y(value)) : ctx.moveTo(x(i), y(value)));
+          ctx.stroke();
+          for (const [i, value] of item.values.entries()) {
+            ctx.beginPath();
+            const radius = months[i] >= from && months[i] <= to ? 4 : 3;
+            ctx.arc(x(i), y(value), Math.min(radius, slot * 0.35), 0, 2 * Math.PI);
+            ctx.fill();
+          }
+          ctx.lineWidth = 1;
+        }
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.font = 'bold 11px Segoe UI, system-ui, sans-serif';
+      const labelWidth = Math.max(26, ...SHORT_MONTHS.map(m => ctx.measureText(m).width + 5));
+      const labelStep = Math.ceil(labelWidth / slot);
+      const last = months.length - 1;
+      let lastYear;
+      for (const [i, m] of months.entries()) {
+        if (i !== last && (i % labelStep || last - i < labelStep)) continue;
+        const selected = m >= from && m <= to;
+        ctx.fillStyle = selected ? '#204e90' : '#50637a';
+        ctx.font = `${selected ? 'bold ' : ''}11px Segoe UI, system-ui, sans-serif`;
+        ctx.fillText(SHORT_MONTHS[m % 12], x(i), gridBottom + 5);
+        const year = Math.floor(m / 12);
+        if (year !== lastYear) {
+          ctx.font = '10px Segoe UI, system-ui, sans-serif';
+          ctx.fillText(String(year), x(i), gridBottom + 17);
+          lastYear = year;
+        }
+      }
+    }
+
+    const charts = {};
+    function timeline(id, months, series, from, to, bars = false) {
+      const plot = $(`${id}-plot`);
+      const detail = $(`${id}-detail`);
+      const picker = $(`${id}-month`);
+      const canvas = plot.querySelector('canvas');
+      const targets = plot.querySelector('.chart-targets');
+      const chart = { plot, canvas, targets, months, series, from, to, bars };
+      charts[id] = chart;
+      plot.hidden = !months.length;
+      $(`${id}-picker`).hidden = plot.hidden;
+      if (!months.length) {
+        targets.replaceChildren();
+        detail.textContent = 'В CSV нет данных для графика.';
+        return;
+      }
+      targets.style.gridTemplateColumns = `repeat(${months.length}, minmax(0, 1fr))`;
+      const labels = months.map((m, i) => `${monthText(m)} · ${series.map(item => `${item.label} ${rub(item.values[i])}`).join(' · ')}`);
+      const selected = months.findLastIndex(m => m >= from && m <= to);
+      const defaultText = selected < 0 ? 'За выбранный период нет данных на графике.' : labels[selected];
+      const options = months.map((m, i) => new Option(monthText(m), i));
+      if (selected < 0) options.unshift(new Option('Выберите месяц', ''));
+      picker.replaceChildren(...options);
+      picker.value = selected < 0 ? '' : String(selected);
+      picker.onchange = () => { detail.textContent = labels[picker.value] || defaultText; };
+      const buttons = labels.map((label, i) => {
+        const button = node('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-current', months[i] >= from && months[i] <= to ? 'true' : 'false');
+        for (const event of ['pointerenter', 'focus', 'click']) button.addEventListener(event, () => { detail.textContent = label; });
+        button.addEventListener('pointerleave', () => { if (document.activeElement !== button) detail.textContent = defaultText; });
+        button.addEventListener('blur', () => { detail.textContent = defaultText; });
+        return button;
+      });
+      targets.replaceChildren(...buttons);
+      detail.textContent = defaultText;
+      drawChart(chart);
+    }
+    const chartResize = new ResizeObserver(() => Object.values(charts).forEach(drawChart));
+    chartResize.observe($('income-plot'));
+    chartResize.observe($('cash-plot'));
+
+    function renderDebts(rows, to) {
+      const sorted = [...rows].sort((a, b) => (debtAscending ? a.debt - b.debt : b.debt - a.debt) || a.client.localeCompare(b.client, 'ru') || a.invoice.localeCompare(b.invoice, 'ru', { numeric: true }));
+      const result = sorted.map(row => {
+        const tr = node('tr', row.late > 0 ? 'late' : '');
+        tr.setAttribute('role', 'row');
+        const client = node('td', '', row.client);
+        const invoice = node('td', '', row.invoice);
+        tr.append(client, invoice);
+        const fields = [['Сумма', rub(row.amount)], ['Оплачено', rub(row.paid)], ['Долг', rub(row.debt)], ['Дней просрочки', row.late === null ? 'Нет срока' : number.format(row.late)]];
+        fields.forEach(([label, value]) => {
+          const td = node('td', label === 'Долг' ? 'numeric debt' : 'numeric', value);
+          td.dataset.label = label;
+          tr.append(td);
+        });
+        for (const cell of tr.children) cell.setAttribute('role', 'cell');
+        return tr;
+      });
+      $('debts-date').textContent = `По всей компании на ${dayLabel.format(monthEnd(to))}`;
+      $('debts-count').textContent = `Открытых счетов — ${number.format(rows.length)} · просрочено — ${number.format(rows.filter(row => row.late > 0).length)}`;
+      $('debt-column').setAttribute('aria-sort', debtAscending ? 'ascending' : 'descending');
+      for (const button of [$('sort'), $('mobile-sort')]) {
+        button.textContent = debtAscending ? 'Долг ↑' : 'Долг ↓';
+        button.setAttribute('aria-label', debtAscending ? 'Долг по возрастанию. Сортировать по убыванию' : 'Долг по убыванию. Сортировать по возрастанию');
+        button.hidden = !rows.length;
+      }
+      $('debts-body').replaceChildren(...result);
+      $('debts-table').hidden = !rows.length;
+      $('debts-empty').hidden = Boolean(rows.length);
+    }
+
+    let raw = example;
+    let data = buildData(raw);
+    let debtAscending = false;
+    let lastSnapshot;
+    let lastEnd;
+
+    function render() {
+      const from = Number($('from').value);
+      const to = $('mode').value === 'single' ? from : Number($('to').value);
+      const direction = $('direction').value;
+      const previousStart = from - (to - from + 1);
+      const previousEnd = from - 1;
+      const current = flow(from, to, direction);
+      const previous = flow(previousStart, previousEnd, direction);
+      const snapshot = debtSnapshot(to);
+      const previousSnapshot = debtSnapshot(to - 1);
+      const balance = data.cash.get(to) ?? null;
+      const prevBalance = data.cash.get(to - 1) ?? null;
+      $('period-label').textContent = periodText(from, to);
+      $('comparison-label').textContent = from === to
+        ? ` · Изменение к месяцу «${monthText(to - 1)}»`
+        : ` · Сравнение с периодом «${periodText(previousStart, previousEnd)}». Долг и деньги — к месяцу «${monthText(to - 1)}»`;
+      $('metrics').replaceChildren(
+        metric('Выручка', current.revenue, previous.revenue),
+        metric('Валовая маржа', current.margin, previous.margin, { margin: true, rate: current.rate, previousRate: previous.rate }),
+        metric('Операционная прибыль', current.profit, previous.profit),
+        metric('Дебиторка всего', snapshot.debt, previousSnapshot.debt, { lower: true, scope: Boolean(direction) }),
+        metric('Просроченная дебиторка', snapshot.overdue, previousSnapshot.overdue, { lower: true, overdue: true, scope: Boolean(direction) }),
+        metric('Деньги на счетах', balance, prevBalance, { scope: Boolean(direction) })
+      );
+      $('income-scope').textContent = direction || 'Все направления';
+      const incomeMonths = [...data.sales.keys()].sort((a, b) => a - b);
+      const income = incomeMonths.map(m => salesMonth(m, direction));
+      timeline('income', incomeMonths, [
+        { label: 'выручка', values: income.map(m => m.revenue), color: '#295db2' },
+        { label: 'маржа', values: income.map(m => m.margin), color: '#067d73' }
+      ], from, to);
+      renderBreakdown(from, to, direction);
+      const cashMonths = [...data.cash.keys()].sort((a, b) => a - b);
+      timeline('cash', cashMonths, [{ label: 'остаток', values: cashMonths.map(m => data.cash.get(m)) }], from, to, true);
+      lastSnapshot = snapshot;
+      lastEnd = to;
+      renderDebts(snapshot.rows, to);
+    }
+
+    function setupFilters() {
+      const months = [...data.months].reverse();
+      const options = () => months.map(m => new Option(monthText(m), m));
+      $('from').replaceChildren(...options());
+      $('to').replaceChildren(...options());
+      $('direction').replaceChildren(new Option('Все направления', ''), ...data.directions.map(name => new Option(name, name)));
+      $('mode').value = 'single';
+      debtAscending = false;
+      syncFilters();
+    }
+    function syncFilters(changed) {
+      const single = $('mode').value === 'single';
+      const from = $('from'), to = $('to');
+      if (single || (Number(from.value) > Number(to.value) && changed !== 'to')) to.value = from.value;
+      else if (Number(from.value) > Number(to.value)) from.value = to.value;
+      $('month-fields').classList.toggle('single', single);
+      $('to-field').hidden = single;
+      $('from-label').textContent = single ? 'Месяц' : 'С';
+      render();
+    }
+    function status(message, error = false) {
+      const notice = $('notice');
+      notice.classList.toggle('error', error);
+      notice.textContent = message;
+      notice.hidden = !message;
+    }
+    function decode(buffer) {
+      const bytes = new Uint8Array(buffer);
+      if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+      if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { return new TextDecoder('windows-1251').decode(bytes); }
+    }
+
+    for (const id of ['mode', 'from', 'to', 'direction']) $(id).addEventListener('change', () => syncFilters(id));
+    for (const id of ['sort', 'mobile-sort']) $(id).addEventListener('click', () => {
+      debtAscending = !debtAscending;
+      renderDebts(lastSnapshot.rows, lastEnd);
+    });
+    $('upload').addEventListener('click', () => $('files').click());
+    $('files').addEventListener('change', async event => {
+      const files = [...event.target.files];
+      if (!files.length) return;
+      $('upload').disabled = true;
+      $('reset').disabled = true;
+      try {
+        const next = { ...raw };
+        const replaced = new Set();
+        for (const file of files) {
+          try {
+            const source = decode(await file.arrayBuffer());
+            const { key } = identify(source);
+            if (replaced.has(key)) throw new Error(`Выбрано несколько файлов для набора «${names[key]}».`);
+            next[key] = source;
+            replaced.add(key);
+          } catch (error) {
+            throw new Error(`${file.name} — ${error.message}`);
+          }
+        }
+        const nextData = buildData(next);
+        let saved = true;
+        try { localStorage.setItem(STORAGE, JSON.stringify(next)); } catch { saved = false; }
+        raw = next;
+        data = nextData;
+        setupFilters();
+        status(saved ? `Данные обновлены и сохранены в браузере. Наборов загружено — ${replaced.size}.` : 'Данные обновлены. Браузер не разрешил сохранить их для следующего открытия.', !saved);
+      } catch (error) {
+        status(`Загрузка не выполнена. ${error.message}`, true);
+      } finally {
+        event.target.value = '';
+        $('upload').disabled = false;
+        $('reset').disabled = false;
+      }
+    });
+    $('reset').addEventListener('click', () => {
+      let cleared = true;
+      try { localStorage.removeItem(STORAGE); } catch { cleared = false; }
+      raw = example;
+      data = buildData(raw);
+      setupFilters();
+      status(cleared ? 'Восстановлены исходные данные примера.' : 'Пример восстановлен. Браузер не разрешил очистить сохранённые данные.', !cleared);
+    });
+    try {
+      const stored = localStorage.getItem(STORAGE);
+      if (stored) {
+        const candidate = JSON.parse(stored);
+        data = buildData(candidate);
+        raw = candidate;
+        status('Используются CSV, сохранённые в этом браузере.');
+      }
+    } catch {
+      status('Сохранённые CSV недоступны. Открыты исходные данные примера.', true);
+    }
+    setupFilters();
+  </script>
+</body>
+</html>
